@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Coin Earn Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- টেলিগ্রাম ওয়েব অ্যাপ স্ক্রিপ্ট -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <!-- ফায়ারবেস SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <!-- মনিট্যাগ (Monetag) মেইন স্ক্রিপ্ট - এখানে আগে থেকেই থাকবে -->
+    <script src='https://alwingulla.com/88/tag.min.js' data-zone='8909849' async data-p='8909849'></script>
+
+    <style>
+        :root {
+            --primary: #8e2de2;
+            --accent: #4a00e0;
+            --bg: #ffffff;
+            --card: #f8f9fa;
+            --text: #1a1a1b;
+        }
+
+        * { font-family: 'Hind Siliguri', sans-serif; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; background: #eee; display: flex; justify-content: center; height: 100vh; overflow: hidden; }
+        
+        .app-container { width: 100%; max-width: 480px; height: 100vh; background: var(--bg); position: relative; display: flex; flex-direction: column; }
+
+        .header { padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f0f0f0; }
+        .profile { display: flex; align-items: center; gap: 10px; }
+        .u-avatar { width: 45px; height: 45px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 3px 10px rgba(142, 45, 226, 0.2); }
+
+        .balance-section { padding: 30px 20px; text-align: center; }
+        .coin-logo-box { width: 90px; height: 90px; border-radius: 50%; background: #000; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 20px rgba(0,0,0,0.1); border: 3px solid #fff; overflow: hidden; }
+        .coin-logo-box img { width: 100%; height: 100%; object-fit: cover; }
+        .bal-amt { font-size: 45px; font-weight: 800; margin: 5px 0; color: var(--text); }
+        .coin-name { font-size: 14px; font-weight: 600; color: var(--primary); text-transform: uppercase; }
+
+        .main-content { flex: 1; overflow-y: auto; padding: 0 20px 100px; }
+        .section-title { font-size: 16px; font-weight: 700; margin: 20px 0 10px; display: flex; align-items: center; gap: 8px; }
+
+        .task-card { background: var(--card); padding: 15px; border-radius: 18px; display: flex; align-items: center; gap: 15px; margin-bottom: 12px; border: 1px solid #f0f0f0; }
+        
+        .t-img-box { width: 45px; height: 45px; border-radius: 12px; overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .t-img-box img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .t-info { flex: 1; }
+        .t-info h4 { margin: 0; font-size: 14px; }
+        .t-info p { margin: 2px 0 0; font-size: 12px; color: var(--primary); font-weight: 600; }
+        
+        .withdraw-box { background: #fff; border: 1px solid #eee; padding: 20px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.03); }
+        .input-field { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 10px; margin-bottom: 15px; outline: none; transition: 0.3s; }
+        .input-field:focus { border-color: var(--primary); }
+
+        .btn-action { width: 100%; padding: 15px; border-radius: 12px; border: none; background: var(--primary); color: white; font-weight: 700; cursor: pointer; }
+        .btn-claim { padding: 8px 15px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .btn-claim:disabled { background: #ccc; cursor: not-allowed; }
+
+        .nav-bar { position: absolute; bottom: 0; width: 100%; height: 70px; background: #fff; display: flex; border-top: 1px solid #eee; z-index: 100; }
+        .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #bbb; cursor: pointer; }
+        .nav-item.active { color: var(--primary); }
+        .nav-item span { font-size: 11px; font-weight: 600; margin-top: 4px; }
+
+        .tab-panel { display: none; height: 100%; overflow-y: auto; }
+        .active-tab { display: block; }
+
+        #loading-screen { position: absolute; top:0; left:0; width:100%; height:100%; background:white; z-index:10000; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+        #ban-screen { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 9999; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+    </style>
+</head>
+<body>
+
+<div id="loading-screen">
+    <div class="u-avatar" style="width:60px; height:60px; font-size:30px;"><i class="fa-solid fa-spinner fa-spin"></i></div>
+    <p>তথ্য লোড হচ্ছে...</p>
+</div>
+
+<div class="app-container">
+    
+    <div id="ban-screen">
+        <i class="fa-solid fa-circle-xmark" style="font-size: 60px; color: red;"></i>
+        <h2>আপনার অ্যাকাউন্ট ব্যান করা হয়েছে!</h2>
+        <p>নিয়ম ভঙ্গ করার কারণে আপনি আর এই অ্যাপ ব্যবহার করতে পারবেন না।</p>
+    </div>
+
+    <!-- হোম ট্যাব -->
+    <div id="home-tab" class="tab-panel active-tab">
+        <div class="header">
+            <div class="profile">
+                <div class="u-avatar"><i class="fa-solid fa-user"></i></div>
+                <div>
+                    <h3 id="uName" style="margin:0; font-size:16px;">লোড হচ্ছে...</h3>
+                    <p id="uUser" style="margin:0; font-size:11px; color:var(--primary); font-weight:600;">@username</p>
+                </div>
+            </div>
+            <i class="fa-solid fa-bell" style="color: var(--primary); font-size: 20px; cursor: pointer;"></i>
+        </div>
+
+        <div class="balance-section">
+            <div class="coin-logo-box"><img id="coinLogo" src="" alt="Coin"></div>
+            <p style="margin:0; font-size:12px; color:#888;">মোট উপার্জিত ব্যালেন্স</p>
+            <h1 class="bal-amt" id="balText">0</h1>
+            <div class="coin-name" id="coinNameDisplay">পয়েন্ট</div>
+        </div>
+
+        <div class="main-content">
+            <div class="section-title"><i class="fa-solid fa-play"></i> ভিডিও দেখে ইনকাম</div>
+            <div class="task-card" onclick="watchVideoAd()" style="border: 2px dashed var(--primary); cursor: pointer;">
+                <div class="t-img-box" style="background: var(--primary); color:#fff; font-size: 20px;">
+                    <i class="fa-solid fa-film"></i>
+                </div>
+                <div class="t-info">
+                    <h4>Watch Now</h4>
+                    <p id="adRewardText">+0 Points (Today: 0/0)</p>
+                </div>
+                <i class="fa-solid fa-chevron-right"></i>
+            </div>
+
+            <div class="section-header section-title"><i class="fa-solid fa-list-check"></i> এভেলেবল টাস্ক</div>
+            <div id="taskList"></div>
+        </div>
+    </div>
+
+    <!-- হিস্ট্রি ট্যাব -->
+    <div id="history-tab" class="tab-panel">
+        <div class="header"><h3>উইথড্র হিস্ট্রি</h3></div>
+        <div class="main-content" id="hList"></div>
+    </div>
+
+    <!-- সেটিংস ট্যাব -->
+    <div id="settings-tab" class="tab-panel">
+        <div class="header"><h3>প্রোফাইল সেটিংস</h3></div>
+        <div class="main-content">
+            <div class="section-title">তথ্য পরিবর্তন</div>
+            <input type="text" id="editName" class="input-field" placeholder="আপনার নাম">
+            <input type="text" id="editAddr" class="input-field" placeholder="আপনার অ্যাড্রেস">
+            <button class="btn-action" onclick="saveProfile()" style="height: 45px; padding:0; margin-bottom:20px;">সেভ করুন</button>
+
+            <div class="section-title">উইথড্র রিকোয়েস্ট</div>
+            <div class="withdraw-box">
+                <p id="limitText" style="font-size: 11px; color: red; margin-top: 0;"></p>
+                <input type="number" id="wAmount" class="input-field" placeholder="পরিমাণ লিখুন">
+                <button class="btn-action" onclick="handleWithdraw()">রিকোয়েস্ট পাঠান</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="nav-bar">
+        <div class="nav-item active" onclick="switchTab('home-tab', this)"><i class="fa-solid fa-house"></i><span>হোম</span></div>
+        <div class="nav-item" onclick="switchTab('history-tab', this)"><i class="fa-solid fa-history"></i><span>হিস্ট্রি</span></div>
+        <div class="nav-item" onclick="switchTab('settings-tab', this)"><i class="fa-solid fa-gear"></i><span>সেটিংস</span></div>
+    </div>
+</div>
+
+<script>
+    // --- আপনার টেলিগ্রাম তথ্য (নোটিফিকেশনের জন্য) ---
+    const ADMIN_BOT_TOKEN = "7547195447:AAH0z90E7_mInKk_oHhLz1p5A019BofhJ6A"; 
+    const ADMIN_CHAT_ID = "1214349195";
+
+    // --- ফায়ারবেস কনফিগারেশন ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyAIzRQegnHmxqV1H8jZeJ00d4Xu2IbKLaU",
+        authDomain: "dogsviewpro.firebaseapp.com",
+        projectId: "dogsviewpro",
+        storageBucket: "dogsviewpro.firebasestorage.app",
+        messagingSenderId: "11794152198",
+        appId: "1:11794152198:web:06bd8f4754aed6b82d3c87"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+    tg.ready();
+
+    let AppConfig = { coinName: "DOGS", coinLogo: "", minWithdraw: 1000, maxWithdraw: 50000, adReward: 15, dailyAdLimit: 100, adSDK: "", tasks: [] };
+    let user = { balance: 0, name: "User", username: "@Guest", address: "", history: [], doneTasks: [], isBanned: false, adCount: 0, lastAdDate: new Date().toLocaleDateString() };
+    let userId = "guest_" + Math.floor(Math.random() * 99999);
+
+    // ১. এডমিনকে নোটিফিকেশন পাঠানোর ফাংশন
+    function sendAdNotify(status) {
+        const message = `📽 *অ্যাড ক্লিক নোটিফিকেশন*\n👤 ইউজার: ${user.name}\n🆔 আইডি: ${userId}\n💰 ব্যালেন্স: ${user.balance}\n📊 স্ট্যাটাস: ${status}\n📅 সময়: ${new Date().toLocaleString()}`;
+        fetch(`https://api.telegram.org/bot${ADMIN_BOT_TOKEN}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: ADMIN_CHAT_ID, text: message, parse_mode: 'Markdown' })
+        }).catch(e => console.error("Telegram error"));
+    }
+
+    function syncWithFirebase() {
+        db.collection('appConfig').doc('settings').onSnapshot(doc => {
+            if (doc.exists) { AppConfig = {...AppConfig, ...doc.data()}; updateAppUI(); }
+        });
+        db.collection('appConfig').doc('tasks').onSnapshot(doc => {
+            if (doc.exists) { AppConfig.tasks = doc.data().list || []; renderTasks(); }
+        });
+    }
+
+    async function loadUser() {
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            userId = tg.initDataUnsafe.user.id.toString();
+            const tgUser = tg.initDataUnsafe.user;
+            user.name = tgUser.first_name + (tgUser.last_name ? " " + tgUser.last_name : "");
+            user.username = tgUser.username ? "@" + tgUser.username : "@User";
+        }
+        db.collection('users').doc(userId).onSnapshot(doc => {
+            if (doc.exists) { user = doc.data(); checkDailyReset(); updateAppUI(); } 
+            else { db.collection('users').doc(userId).set(user); }
+            document.getElementById('loading-screen').style.display = 'none';
+        });
+    }
+
+    // --- ভিডিও অ্যাড দেখার আপডেট করা ফাংশন ---
+    function watchVideoAd() {
+        if (user.adCount >= AppConfig.dailyAdLimit) {
+            tg.showAlert("আজকের সীমা অতিক্রম হয়েছে!"); return;
+        }
+
+        const adData = AppConfig.adSDK.trim();
+        if (!adData) {
+            tg.showAlert("অ্যাডমিন এখনও কোনো অ্যাড সেট করেনি!"); return;
+        }
+
+        // টেলিগ্রামে মেসেজ পাঠানো
+        sendAdNotify("ভিডিও অ্যাড ওপেন করা হয়েছে");
+
+        tg.showAlert("অ্যাড লোড হচ্ছে...");
+
+        // চেক করা হচ্ছে এটা কি ডিরেক্ট লিঙ্ক নাকি জোন আইডি
+        if (adData.startsWith('http')) {
+            tg.openLink(adData);
+        } else {
+            // যদি শুধু আইডি দেয়, তবে মনিটেক ডিরেক্ট ফরম্যাটে ওপেন হবে
+            tg.openLink(`https://alwingulla.com/88/tag.min.js?zone=${adData}`);
+        }
+
+        // ৭ সেকেন্ড পর পয়েন্ট কনফার্মেশন
+        setTimeout(() => {
+            tg.showConfirm("আপনি কি অ্যাডটি সফলভাবে দেখেছেন?", (ok) => {
+                if (ok) {
+                    user.balance += parseInt(AppConfig.adReward);
+                    user.adCount++;
+                    user.lastAdDate = new Date().toLocaleDateString();
+                    user.history.unshift({ type: "Video Ad", amt: AppConfig.adReward, date: "আজ", status: "Success" });
+                    saveUser();
+                    tg.HapticFeedback.impactOccurred('medium');
+                    tg.showAlert(`অভিনন্দন! আপনি পয়েন্ট পেয়েছেন।`);
+                }
+            });
+        }, 7000); 
+    }
+
+    function updateAppUI() {
+        if (user.isBanned) { document.getElementById('ban-screen').style.display = 'flex'; return; }
+        document.getElementById('coinNameDisplay').innerText = AppConfig.coinName;
+        document.getElementById('coinLogo').src = AppConfig.coinLogo;
+        document.getElementById('adRewardText').innerText = `+${AppConfig.adReward} ${AppConfig.coinName} (${user.adCount}/${AppConfig.dailyAdLimit})`;
+        document.getElementById('limitText').innerText = `মিনিমাম: ${AppConfig.minWithdraw} | সর্বোচ্চ: ${AppConfig.maxWithdraw}`;
+        document.getElementById('balText').innerText = user.balance;
+        document.getElementById('uName').innerText = user.name;
+        document.getElementById('uUser').innerText = user.username;
+        document.getElementById('editName').value = user.name;
+        document.getElementById('editAddr').value = user.address;
+        renderHistory();
+    }
+
+    function renderTasks() {
+        let html = '';
+        AppConfig.tasks.forEach(task => {
+            if(task.active && !user.doneTasks.includes(task.id)) {
+                html += `<div class="task-card">
+                    <div class="t-img-box"><img src="${task.image}" alt="Task" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2099/2099163.png'"></div>
+                    <div class="t-info"><h4>${task.title}</h4><p>+ ${task.reward} ${AppConfig.coinName}</p></div>
+                    <button class="btn-claim" onclick="verifyTask(${task.id}, ${task.reward}, '${task.url}')">ক্লেম</button>
+                </div>`;
+            }
+        });
+        document.getElementById('taskList').innerHTML = html || "<p style='text-align:center; opacity:0.5;'>নতুন কোনো টাস্ক নেই</p>";
+    }
+
+    function verifyTask(id, reward, url) {
+        if (url.includes('t.me')) { tg.openTelegramLink(url); } else { tg.openLink(url); }
+        setTimeout(() => {
+            tg.showConfirm("টাস্ক সম্পন্ন করেছেন?", (ok) => {
+                if(ok) {
+                    user.balance += reward; user.doneTasks.push(id);
+                    user.history.unshift({ type: "Task", amt: reward, date: new Date().toLocaleDateString(), status: "Success" });
+                    saveUser();
+                }
+            });
+        }, 5000); 
+    }
+
+    async function saveUser() { try { await db.collection('users').doc(userId).set(user); } catch(e) { console.error(e); } }
+    function checkDailyReset() { const today = new Date().toLocaleDateString(); if (user.lastAdDate !== today) { user.adCount = 0; user.lastAdDate = today; saveUser(); } }
+    function switchTab(id, el) {
+        document.querySelectorAll('.tab-panel').forEach(t => t.classList.remove('active-tab'));
+        document.getElementById(id).classList.add('active-tab');
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        el.classList.add('active');
+    }
+    function saveProfile() { user.name = document.getElementById('editName').value; user.address = document.getElementById('editAddr').value; saveUser(); tg.showAlert("সেভ হয়েছে!"); }
+    function handleWithdraw() {
+        let amt = parseInt(document.getElementById('wAmount').value);
+        if(!user.address) return tg.showAlert("অ্যাড্রেস দিন!");
+        if(amt < AppConfig.minWithdraw || amt > user.balance) return tg.showAlert("ব্যালেন্স নেই!");
+        user.balance -= amt;
+        user.history.unshift({ type: "Withdraw", amt: amt, date: new Date().toLocaleDateString(), status: "Pending" });
+        saveUser(); tg.showAlert("রিকোয়েস্ট সফল!");
+    }
+    function renderHistory() {
+        let html = '';
+        (user.history || []).forEach(item => {
+            if(item.type === "Withdraw") {
+                let color = item.status === "Pending" ? "orange" : (item.status === "Success" ? "green" : "red");
+                html += `<div class="task-card"><div class="t-img-box" style="color:red; font-size:20px;"><i class="fa-solid fa-money-bill-transfer"></i></div>
+                <div class="t-info"><h4>Withdrawal Request</h4><p style="color:#999">${item.date} • <span style="color:${color}">${item.status}</span></p></div>
+                <div style="font-weight:700; color:${color}">-${item.amt}</div></div>`;
+            }
+        });
+        document.getElementById('hList').innerHTML = html || "<p style='text-align:center; opacity:0.5;'>কোনো হিস্ট্রি নেই</p>";
+    }
+
+    window.onload = () => { syncWithFirebase(); loadUser(); };
+</script>
+
+</body>
+</html>
